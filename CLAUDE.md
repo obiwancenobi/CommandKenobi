@@ -52,7 +52,7 @@ Standard workflow pattern (shared across all formats):
 
 ## Validation
 
-Run the validation loops in AGENTS.md "Build/Test/Lint Commands" (also in README.md "Validation"). Quick check for one Claude Code file:
+Run the validation loops in AGENTS.md "Build/Test/Lint Commands" (also in CONTRIBUTING.md "Validation"). Quick check for one Claude Code file:
 
 ```bash
 f=".claude/commands/commit-all.md"
@@ -102,6 +102,8 @@ See individual command files for complete examples of these patterns.
 ## Reference Files
 
 - `AGENTS.md` — Comprehensive guidelines for agents (code style, validation, adding commands, safety)
-- `README.md` — User documentation, command guides, Conventional Commits, Git Commands Reference
-- `docs/*.md` — Workflow diagrams, one per command family (see README "Workflow Diagrams")
+- `README.md` — Beginner-friendly overview: install, which command to use, safety, troubleshooting. Keep it short and free of jargon.
+- `CONTRIBUTING.md` — File formats, Conventional Commits, repository layout, design decisions, validation
+- `docs/commands.md` — Detailed guide for each command and skill
+- `docs/*-workflow.md`, `docs/generate-social-content-diagram.md` — Workflow diagrams (listed in `docs/commands.md`)
 - `.gitignore` — Ignores `social-content/` output, local Claude settings, `.memsearch/`, and OpenCode's generated `package.json`, `package-lock.json`, `bun.lock`, `node_modules/`
