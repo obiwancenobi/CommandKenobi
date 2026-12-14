@@ -17,13 +17,19 @@ while [ $# -gt 0 ]; do
   esac
 done
 MIN_KB=$((MIN_MB * 1024))
-CACHE="${TMPDIR:-/tmp}/disk-audit-du.tsv"
+# Private to this user: the cache lists every directory in $HOME.
+umask 077
+CACHE_DIR="$HOME/Library/Caches/disk-audit"
+mkdir -p "$CACHE_DIR" && chmod 700 "$CACHE_DIR" || { echo "cannot use $CACHE_DIR" >&2; exit 1; }
+CACHE="$CACHE_DIR/du.tsv"
 
 if [ "$FRESH" = 1 ] || [ ! -s "$CACHE" ]; then
   echo "Walking \$HOME (one pass, a few minutes on a full disk)..." >&2
   # -x: stay on one filesystem, skips network/Time Machine mounts.
   # -d 5: deep enough for ~/Library/Android/sdk/system-images/<api>.
-  du -kxd 5 "$HOME" 2>/dev/null > "$CACHE.tmp"; [ -s "$CACHE.tmp" ] && mv "$CACHE.tmp" "$CACHE"
+  TMP=$(mktemp "$CACHE_DIR/du.XXXXXX") || exit 1
+  trap 'rm -f "$TMP"' EXIT
+  du -kxd 5 "$HOME" 2>/dev/null > "$TMP"; [ -s "$TMP" ] && mv "$TMP" "$CACHE"
 else
   echo "Using cached scan from $(stat -f '%Sm' "$CACHE"). Pass --fresh to rebuild." >&2
 fi

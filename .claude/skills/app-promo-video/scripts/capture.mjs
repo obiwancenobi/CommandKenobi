@@ -19,7 +19,7 @@ const stills = (opt("--stills", "") || "").split(",").filter(Boolean).map(Number
 if (!args[0]) { console.error("usage: node capture.mjs <promo.html> [--out file.mp4] [--stills t1,t2] [--max 30]"); process.exit(1); }
 const HTML = resolve(args[0]), HERE = dirname(HTML);
 const OUT = resolve(outArg ?? join(HERE, "promo-1080x1920.mp4"));
-const FPS = 30, W = 1080, H = 1920, PORT = 9377;
+const FPS = 30, W = 1080, H = 1920;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const CHROME = [process.env.CHROME,
@@ -31,26 +31,37 @@ const CHROME = [process.env.CHROME,
 if (!CHROME) { console.error("Chrome not found. Set CHROME=/path/to/chrome"); process.exit(1); }
 
 const chrome = spawn(CHROME, [
-  "--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "promo-"))}`,
+  "--headless=new", "--remote-debugging-pipe", `--user-data-dir=${mkdtempSync(join(tmpdir(), "promo-"))}`,
   "--hide-scrollbars", "--allow-file-access-from-files", "--force-device-scale-factor=1",
   `--window-size=${W},${H}`, "about:blank",
-], { stdio: "ignore" });
+], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
 
 try {
-  let wsUrl;
-  for (let i = 0; i < 50 && !wsUrl; i++) {
-    try {
-      const pages = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-      wsUrl = pages.find(p => p.type === "page")?.webSocketDebuggerUrl;
-    } catch { await sleep(200); }
-  }
-  if (!wsUrl) throw new Error("Chrome did not start");
-
-  const ws = new WebSocket(wsUrl);
-  await once(ws, "open");
-  let id = 0; const pending = new Map();
-  ws.onmessage = m => { const d = JSON.parse(m.data); const p = pending.get(d.id); if (p) { pending.delete(d.id); d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); } };
-  const send = (method, params = {}) => new Promise((res, rej) => { pending.set(++id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+  // CDP over a private pipe (fd 3 = to Chrome, fd 4 = from Chrome): no TCP port that other local programs can reach.
+  const [toChrome, fromChrome] = [chrome.stdio[3], chrome.stdio[4]];
+  let id = 0, buf = Buffer.alloc(0), session; const pending = new Map();
+  const fail = why => { for (const p of pending.values()) p.rej(new Error(why)); pending.clear(); };
+  chrome.on("error", e => fail("Chrome did not start: " + e.message));
+  chrome.on("exit", () => fail("Chrome stopped"));
+  toChrome.on("error", () => fail("Chrome stopped"));
+  const chunks = [];
+  fromChrome.on("data", c => {
+    chunks.push(c);
+    if (!c.includes(0)) return;   // messages end with a NUL byte; join only when one is complete
+    buf = Buffer.concat(chunks.splice(0));
+    for (let end; (end = buf.indexOf(0)) >= 0; buf = buf.subarray(end + 1)) {
+      const d = JSON.parse(buf.subarray(0, end).toString()), p = pending.get(d.id);
+      if (p) { pending.delete(d.id); d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); }
+    }
+    if (buf.length) chunks.push(buf);
+  });
+  const send = (method, params = {}) => new Promise((res, rej) => {
+    pending.set(++id, { res, rej });
+    toChrome.write(JSON.stringify({ id, method, params, sessionId: session }) + "\0");
+  });
+  const { targetInfos } = await send("Target.getTargets");
+  const page = targetInfos.find(t => t.type === "page")?.targetId ?? (await send("Target.createTarget", { url: "about:blank" })).targetId;
+  session = (await send("Target.attachToTarget", { targetId: page, flatten: true })).sessionId;
   const evaluate = async expression => {
     const r = await send("Runtime.evaluate", { expression, returnByValue: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);

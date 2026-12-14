@@ -11,7 +11,7 @@ Why this method: every frame is a pure function of time (`render(t)`), so the re
 
 ## Requirements
 
-- Node 22 or later (the recorder uses the built-in `WebSocket`)
+- Node 22 or later
 - Chrome or Chromium (real pixels are necessary, so a text-only headless browser cannot do this)
 - ffmpeg and ffprobe
 
