@@ -62,7 +62,7 @@ Then use in your AI assistant:
 
 ### Available Commands
 
-All 11 commands are available across OpenCode, Claude Code, and Kilo Code.
+All 17 commands are available across OpenCode, Claude Code, and Kilo Code.
 
 | Command | Description | OpenCode | Claude Code | Kilo Code |
 |---------|-------------|:--------:|:-----------:|:---------:|
@@ -77,6 +77,12 @@ All 11 commands are available across OpenCode, Claude Code, and Kilo Code.
 | `/generate-onboarding` | Generate a guided code tour as a standalone HTML file for project onboarding | `.opencode/` | `.claude/` | `.kilocode/` |
 | `/harness-map` | Generate an interactive force-graph map of the current agent harness | `.opencode/` | `.claude/` | `.kilocode/` |
 | `/ship` | Create a PR, babysit checks, fix review comments, and merge when green | `.opencode/` | `.claude/` | `.kilocode/` |
+| `/babysit` | Open a PR, answer every review comment, then ask before the merge | `.opencode/` | `.claude/` | `.kilocode/` |
+| `/build-prod-aab` | Build a Flutter production AAB and verify it before the Play Store upload | `.opencode/` | `.claude/` | `.kilocode/` |
+| `/disk-audit` | Find what fills the disk and why, and optionally clean it with approval (macOS, needs the `disk-audit` skill) | `.opencode/` | `.claude/` | `.kilocode/` |
+| `/explain` | Explain a topic in simple words with an analogy and an animation (needs the `explain` skill) | `.opencode/` | `.claude/` | `.kilocode/` |
+| `/ios-deploy` | Build a Flutter iOS release and install it on a physical iPhone | `.opencode/` | `.claude/` | `.kilocode/` |
+| `/plan-interview-file` | Interview to expand an existing spec file | `.opencode/` | `.claude/` | `.kilocode/` |
 
 Every command follows the same pattern:
 
@@ -91,12 +97,18 @@ Skills are folders with a `SKILL.md` file plus optional `references/`, `scripts/
 | Skill | Description |
 |-------|-------------|
 | `app-launch-kit` | Produce the complete Google Play launch kit in one pass: store listing copy, screenshots and store cards from a real build, feature graphic and icon, a portrait promo video, a release checklist audited against the code, and launch social content. Uses `/generate-social-content` when installed. macOS host assumed (Chrome, adb, sips). |
+| `app-promo-video` | Build a portrait promo video (1080x1920 MP4, below 30 s) for any mobile or web app from its screenshots, colours, fonts, and icon. Needs Node 22+, Chrome, and ffmpeg. |
+| `disk-audit` | Find what uses the disk space of a developer machine, explain why it refills, and clean it with approval. macOS only. |
+| `explain` | Explain any topic with a plain explanation, a real-world analogy, and an interactive HTML animation, in a chosen language. |
 
 Install globally:
 
 ```bash
+mkdir -p ~/.claude/skills
 cp -r /tmp/commandkenobi/.claude/skills/* ~/.claude/skills/
 ```
+
+For Kilo Code, copy the same folders to `~/.kilocode/skills/`.
 
 Related third-party skills that pair well with the launch kit: [`aso`](https://github.com/coreyhaines31/marketingskills/tree/main/skills/aso) and [`launch`](https://github.com/coreyhaines31/marketingskills/tree/main/skills/launch) from `coreyhaines31/marketingskills`. Install them with `npx skills add coreyhaines31/marketingskills`.
 
@@ -168,6 +180,15 @@ Related third-party skills that pair well with the launch kit: [`aso`](https://g
 **Autonomous by design** — it only stops for genuine blockers: unresolvable merge conflicts, ambiguous test failures, or review feedback needing a human decision.
 
 [See workflow diagram](docs/ship-workflow.md) for the full flow and review comment triage.
+
+### `/babysit [notes]`
+
+1. Reads the project rules first (base branch, branch names, merge method)
+2. Commits, pushes, and opens a PR, or reuses an existing one
+3. Answers every review comment with a fix or a reason, and repairs failing checks
+4. When the PR is green, asks: auto merge, manual merge, or keep watching
+
+**`/babysit` or `/ship`?** `/babysit` asks before the merge and uses a merge commit by default. `/ship` merges without a question and squashes.
 
 ## Multi-Tool Compatibility
 
@@ -338,7 +359,7 @@ CommandKenobi/
 ├── .opencode/commands/        # OpenCode format (YAML frontmatter + question tool)
 ├── .claude/
 │   ├── commands/              # Claude Code format (allowed-tools + inline prompts)
-│   └── skills/app-launch-kit/ # Google Play launch kit skill
+│   └── skills/                # app-launch-kit, app-promo-video, disk-audit, explain
 ├── .kilocode/workflows/       # Kilo Code format (plain markdown + ask_user)
 ├── templates/harness-map.html # Shared rendering template for /harness-map
 ├── docs/
@@ -347,10 +368,11 @@ CommandKenobi/
 │   └── superpowers/           # Plans and design specs
 ├── AGENTS.md                  # Guidelines for agents editing this repo
 ├── CLAUDE.md                  # Claude Code project instructions
+├── LICENSE                    # MIT
 └── README.md
 ```
 
-Each of the three command directories holds the same 11 files, named `<action>-<target>.md`.
+Each of the three command directories holds the same 17 files, named `<action>-<target>.md`.
 
 ### Workflow Diagrams
 
@@ -401,4 +423,4 @@ To add or edit a command, follow the "Adding New Commands" steps in [AGENTS.md](
 
 ## License
 
-This repository is used for AI-assisted software engineering workflows.
+[MIT](LICENSE)

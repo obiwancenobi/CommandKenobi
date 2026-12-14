@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How TOPIC works</title>
+<style>
+  :root { --bg:#fff; --fg:#111; --muted:#666; --accent:#2563eb; --box:#f3f4f6; --hl:#fde68a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f172a; --fg:#e5e7eb; --muted:#94a3b8; --accent:#60a5fa; --box:#1e293b; --hl:#854d0e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font: 16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width: 720px; margin-inline:auto; }
+  h1 { font-size:1.4rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  #stage { position:relative; height:280px; background:var(--box); border-radius:12px; overflow:hidden; margin-bottom:12px; }
+  .node { position:absolute; padding:8px 12px; border-radius:8px; background:var(--bg); border:2px solid var(--muted); transition: all .5s ease; }
+  .node.on { border-color:var(--accent); background:var(--hl); }
+  .token { position:absolute; width:18px; height:18px; border-radius:50%; background:var(--accent); transition: all .6s ease; opacity:0; }
+  .token.show { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { .node, .token { transition:none; } }
+  #caption { min-height:3em; font-size:1.05rem; margin:0 0 12px; }
+  .bar { display:flex; gap:8px; align-items:center; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--muted); background:var(--bg); color:var(--fg); cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  #count { margin-left:auto; color:var(--muted); }
+  details { margin-top:24px; } summary { cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>How TOPIC works</h1>
+<p class="sub">Press Next or use ← → and Space.</p>
+
+<div id="stage">
+  <!-- Replace with the real mechanism: boxes, arrows, tokens. Give every element an id. -->
+  <div class="node" id="a" style="left:20px; top:40px">A</div>
+  <div class="node" id="b" style="right:20px; top:40px">B</div>
+  <div class="token" id="t"></div>
+</div>
+
+<p id="caption"></p>
+<div class="bar">
+  <button id="prev">◀ Prev</button>
+  <button id="next">Next ▶</button>
+  <button id="play">▶ Play</button>
+  <span id="count"></span>
+</div>
+
+<details>
+  <summary>Quick check: answers</summary>
+  <ol>
+    <li>Q1 → A1</li>
+    <li>Q2 → A2</li>
+    <li>Q3 → A3</li>
+  </ol>
+</details>
+
+<script>
+// Each step = caption + a function that mutates the stage. Keep every step visibly different.
+const $ = id => document.getElementById(id);
+const steps = [
+  { text: "Step 1 caption.", draw(){ $('a').classList.add('on'); } },
+  { text: "Step 2 caption.", draw(){ $('t').classList.add('show'); $('t').style.left='60px'; $('t').style.top='48px'; } },
+  { text: "Step 3 caption.", draw(){ $('t').style.left='calc(100% - 80px)'; } },
+  { text: "Step 4 caption: the whole picture.", draw(){ $('b').classList.add('on'); } },
+];
+let i = 0, timer = null;
+function reset(){ document.querySelectorAll('.node').forEach(n=>n.classList.remove('on')); $('t').classList.remove('show'); $('t').style.left='60px'; $('t').style.top='48px'; }
+function render(){ reset(); for (let k=0;k<=i;k++) steps[k].draw(); $('caption').textContent = steps[i].text; $('count').textContent = `${i+1} / ${steps.length}`; }
+function go(d){ i = Math.max(0, Math.min(steps.length-1, i+d)); render(); }
+function play(){ if (timer){ clearInterval(timer); timer=null; $('play').textContent='▶ Play'; return; } $('play').textContent='⏸ Pause'; timer=setInterval(()=>{ if(i>=steps.length-1){ play(); return; } go(1); }, 2500); }
+$('prev').onclick=()=>go(-1); $('next').onclick=()=>go(1); $('play').onclick=play;
+addEventListener('keydown', e=>{ if(e.key==='ArrowRight') go(1); if(e.key==='ArrowLeft') go(-1); if(e.key===' '){ e.preventDefault(); play(); } });
+render();
+</script>
+</body>
+</html>

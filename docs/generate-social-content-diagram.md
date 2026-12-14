@@ -155,7 +155,7 @@ graph LR
 
 ## Cross-Tool Compatibility
 
-All 11 commands are available across OpenCode, Claude Code, and Kilo Code. Only interaction patterns differ — core workflow logic is shared.
+All 17 commands are available across OpenCode, Claude Code, and Kilo Code. Only interaction patterns differ — core workflow logic is shared.
 
 ```mermaid
 graph TD

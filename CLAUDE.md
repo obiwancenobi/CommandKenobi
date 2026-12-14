@@ -15,7 +15,7 @@ CommandKenobi/
 ├── .opencode/commands/        # OpenCode format (description + agent, question tool)
 ├── .claude/
 │   ├── commands/              # Claude Code format (description + allowed-tools, inline prompts) — you are here
-│   └── skills/app-launch-kit/ # Google Play launch kit skill (SKILL.md + references/ scripts/ assets/)
+│   └── skills/                # app-launch-kit, app-promo-video, disk-audit, explain (SKILL.md + optional folders)
 ├── .kilocode/workflows/       # Kilo Code format (no frontmatter, ask_user, execute_command)
 ├── templates/harness-map.html # Shared rendering template for /harness-map (all tools)
 ├── docs/
@@ -27,7 +27,7 @@ CommandKenobi/
 └── CLAUDE.md                  # This file
 ```
 
-Each command directory holds the same 11 files: `commit-all`, `commit-staged`, `create-pr`, `push-all`, `push-staged`, `add-documentation`, `plan-interview`, `generate-social-content`, `generate-onboarding`, `harness-map`, `ship`.
+Each command directory holds the same 17 files: `commit-all`, `commit-staged`, `create-pr`, `push-all`, `push-staged`, `add-documentation`, `plan-interview`, `generate-social-content`, `generate-onboarding`, `harness-map`, `ship`, `babysit`, `build-prod-aab`, `disk-audit`, `explain`, `ios-deploy`, `plan-interview-file`.
 
 ## Claude Code Command Format (`.claude/commands/`)
 
