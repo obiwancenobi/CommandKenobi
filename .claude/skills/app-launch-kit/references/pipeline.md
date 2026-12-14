@@ -31,7 +31,7 @@ Play screenshots must not show ads, and a fresh install shows empty screens. Sol
 - Restart animations with `getAnimations().forEach(a => { a.cancel(); a.play(); })`, never by resetting `style.animation` (that wipes inline `animation-delay`, so staggered elements all appear at frame zero).
 - Keep under 30s (WhatsApp Status splits longer clips). Typical cut: 3.2s hook + 7×1.9s shots + 3.4s wall + 2.4s claim + 3.4s end ≈ 25.7s.
 - Verify by extracting frames: `ffmpeg -ss <t> -i out.mp4 -frames:v 1 f.png` at the hook start, mid-climb, stamp, one shot, wall, claim mid-wipe, end. Stagger must be visible.
-- bgm.m4a is bundled and credited in `build-promo.sh`; pass `none` for silent.
+- No music is bundled. `build-promo.sh` uses `bgm.m4a` next to `promo.html` if it exists, or the track passed as the third argument; otherwise the video is silent. Use only a track with a licence for commercial use.
 
 ## Requirements
 
