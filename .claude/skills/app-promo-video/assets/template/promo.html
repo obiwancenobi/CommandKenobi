@@ -1,0 +1,246 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Promo</title>
+<!-- Every frame is a pure function of time: window.render(t). scripts/capture.mjs records it with Chrome.
+     Edit config.js, not this file, unless you change the animation itself. -->
+<style>
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    font-family: Body, system-ui, sans-serif; }
+  .bg, .scene { position: absolute; inset: 0; }
+  .primary { background: var(--primary); }
+  .light { background: var(--light); }
+  .scene { perspective: 2400px; }
+
+  /* top: 215px keeps the headline below the top bars of social apps */
+  .text { position: absolute; left: 80px; top: 215px; width: 920px; }
+  .eyebrow { font: 700 30px Body, system-ui, sans-serif; letter-spacing: .18em; color: var(--accent); }
+  .h { margin-top: 22px; font: 86px/1.1 Display, Georgia, serif; color: var(--ink); }
+  .h i { font-family: Accent, Display, Georgia, serif; font-style: normal; color: var(--accent); font-size: 1.04em; }
+  .w { display: inline-block; white-space: pre; transform-origin: 0 100%; }
+  .sub { margin-top: 26px; font: 500 38px/1.42 Body, system-ui, sans-serif; color: var(--muted); }
+  .onprimary .eyebrow, .onprimary .sub { color: var(--on-primary-muted); }
+  .onprimary .h { color: #fff; }
+  .onprimary .h i { color: var(--on-primary-accent); }
+
+  .pills { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .pill { position: relative; padding: 14px 26px; border-radius: 99px; font: 500 30px Body, system-ui, sans-serif; }
+  .light-pill { background: #fff; color: var(--muted); border: 2px solid rgba(0,0,0,.1); }
+  .light-pill b { color: var(--accent); font-weight: 700; margin-right: 10px; }
+  .strike { position: absolute; left: 58px; top: 50%; height: 3px; background: var(--muted); width: 0; }
+  .primary-pill { color: #fff; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); }
+
+  /* default shot = a store screenshot card (phone already drawn in it), edges faded into the background */
+  .shot { position: absolute; left: 40px; width: 1000px; overflow: hidden; transform-origin: 50% 30%;
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - var(--fb, 0px)), transparent 100%),
+      linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  /* raw shot = a plain device screenshot: draw a simple phone body around it */
+  .shot.raw { left: 130px; width: 800px; border: 12px solid var(--ink); border-radius: 72px;
+    -webkit-mask-image: none; mask-image: none; }
+  .shot img { display: block; width: 100%; }
+
+  .brand { position: absolute; left: 80px; top: 470px; display: flex; align-items: center; gap: 30px; }
+  .icon { border-radius: 22.5%; display: block; }
+  .brand span, .big { font-family: Display, Georgia, serif; color: #fff; }
+  .brand span { font-size: 96px; }
+  #intro .text { top: 700px; }
+  #intro .h { font-size: 98px; }
+
+  #outro { display: flex; flex-direction: column; align-items: center; }
+  #outro .iconwrap { position: relative; margin-top: 470px; width: 300px; height: 300px; }
+  .ring { position: absolute; inset: 0; border-radius: 22.5%; border: 4px solid #fff; }
+  .big { margin-top: 150px; font-size: 160px; line-height: 1; }
+  #outro .sub { text-align: center; color: var(--on-primary-muted); font-size: 44px; }
+  .stores { margin-top: 80px; display: flex; align-items: center; gap: 30px; }
+  img.btn { height: 132px; display: block; }   /* official badge artwork, unmodified */
+  div.btn { padding: 34px 64px; border-radius: 99px; background: #fff; color: var(--primary);
+    font: 700 44px Body, system-ui, sans-serif; }
+</style>
+
+<div id="stage"></div>
+
+<script src="config.js"></script>
+<script>
+const C = window.PROMO;
+const SCENES = C.scenes;
+const colors = { primary: "#2F4FDD", light: "#F5F6FA", ink: "#14161F", accent: "#2F4FDD", muted: "#5A6072",
+  onPrimaryMuted: "#D5DCFA", onPrimaryAccent: "#BFD0FF", ...C.colors };
+for (const [k, v] of Object.entries(colors))
+  document.documentElement.style.setProperty("--" + k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()), v);
+
+// ---------- timeline ----------
+const T = { intro: 3.4, scene: 3.4, outro: 3.8, overlap: 0.4, ...C.timing };
+const D_INTRO = T.intro, D_SCENE = T.scene, D_OUTRO = T.outro, OVERLAP = T.overlap;
+const starts = [0];
+[D_INTRO, ...SCENES.map(() => D_SCENE)].forEach(d => starts.push(starts.at(-1) + d - OVERLAP));
+const TOTAL = starts.at(-1) + D_OUTRO;
+// scenes with onPrimary must come first: one wipe goes primary -> light, one goes back for the outro
+const FIRST_LIGHT = SCENES.findIndex(s => !s.onPrimary);
+
+// ---------- helpers ----------
+const clamp = x => Math.max(0, Math.min(1, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const E = {
+  out: x => 1 - Math.pow(1 - x, 3),
+  in: x => x * x * x,
+  io: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  back: (c = 1.6) => x => 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2),
+};
+const prog = (u, t0, d, e = E.out) => e(clamp((u - t0) / d));
+function tf(el, { o = 1, x = 0, y = 0, s = 1, r = 0, rx = 0, ry = 0 }) {
+  el.style.opacity = clamp(o);
+  el.style.transform = `translate3d(${x}px,${y}px,0) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${r}deg) scale(${s})`;
+}
+const el = (tag, cls, html = "") => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
+// headline = [[text, accent 0|1], ...]; each word animates on its own
+const words = parts => parts.map(([txt, accent]) =>
+  txt.split(" ").map(w => `<${accent ? "i" : "span"} class="w">${w} </${accent ? "i" : "span"}>`).join("")).join("");
+const letters = txt => [...txt].map(c => `<span class="w">${c}</span>`).join("");
+
+// ---------- build DOM (z-order: primary, intro, primary scenes, light wipe, light scenes, primary wipe, outro) ----------
+const stage = document.getElementById("stage");
+const add = e => stage.appendChild(e);
+add(el("div", "bg primary"));
+
+const intro = add(el("div", "scene onprimary", `
+  <div class="brand"><img class="icon" width="170" height="170" src="${C.brand.icon}"><span>${letters(C.brand.name)}</span></div>
+  <div class="text">
+    <div class="h">${words(C.intro.h)}</div>
+    <div class="sub">${C.intro.sub ?? ""}</div>
+    <div class="pills">${(C.intro.pills ?? []).map(p => `<div class="pill primary-pill">${p}</div>`).join("")}</div>
+  </div>`));
+intro.id = "intro";
+
+let lightBg;
+const sceneEls = SCENES.map((sc, i) => {
+  if (i === FIRST_LIGHT) lightBg = add(el("div", "bg light"));
+  return add(el("div", "scene" + (sc.onPrimary ? " onprimary" : ""), `
+    <div class="text" style="top:${sc.textTop ?? 215}px">
+      <div class="eyebrow">${sc.eyebrow ?? ""}</div>
+      <div class="h">${words(sc.h)}</div>
+      <div class="sub">${sc.sub ?? ""}</div>
+      ${sc.strikes ? `<div class="pills">${sc.strikes.map(s => `<div class="pill light-pill"><b>✕</b>${s}<div class="strike"></div></div>`).join("")}</div>` : ""}
+    </div>
+    <div class="shot${sc.raw ? " raw" : ""}" style="${sc.cut ? "--fb:70px" : ""}"><img src="${sc.img}"></div>`));
+});
+const primaryBg2 = add(el("div", "bg primary"));
+const badges = C.outro.badges ?? [];
+const outro = add(el("div", "scene", `
+  <div class="iconwrap"><div class="ring"></div><div class="ring"></div>
+    <img class="icon" width="300" height="300" src="${C.brand.icon}" style="position:relative"></div>
+  <div class="big">${letters(C.brand.name)}</div>
+  <div class="sub">${C.outro.tagline ?? ""}</div>
+  <div class="stores">${badges.length
+    ? badges.map(b => `<img class="btn" src="${b}">`).join("")
+    : C.outro.cta ? `<div class="btn">${C.outro.cta}</div>` : ""}</div>`));
+outro.id = "outro";
+
+const $$ = (root, sel) => [...root.querySelectorAll(sel)];
+
+// ---------- per-frame render ----------
+function renderIntro(u) {
+  const out = prog(u, D_INTRO - .45, .45, E.in);
+  const p = prog(u, .1, .7, E.back(2.2));
+  tf(intro.querySelector(".icon"), { o: p * 3 * (1 - out), s: lerp(.2, 1, p), r: lerp(-35, 0, p), y: -60 * out });
+  $$(intro, ".brand .w").forEach((w, j) => {
+    const q = prog(u, .35 + j * .05, .5, E.back());
+    tf(w, { o: q * 2 * (1 - out), y: lerp(50, 0, q) - 60 * out });
+  });
+  $$(intro, ".h .w").forEach((w, j) => {
+    const q = prog(u, .6 + j * .06, .6, E.back(1.2));
+    tf(w, { o: q * 1.5 * (1 - out), y: lerp(70, 0, q) - 50 * out, r: lerp(7, 0, q) });
+  });
+  const s = prog(u, 1.35, .6);
+  tf(intro.querySelector(".sub"), { o: s * (1 - out), y: lerp(24, 0, s) - 40 * out });
+  $$(intro, ".pill").forEach((pl, j) => {
+    const q = prog(u, 1.7 + j * .13, .5, E.back(2));
+    tf(pl, { o: q * 2 * (1 - out), s: lerp(.5, 1, q), y: -30 * out });
+  });
+}
+
+function renderScene(root, i, u) {
+  const out = prog(u, D_SCENE - .45, .45, E.in);
+  const dir = i % 2 ? 1 : -1;
+  const e = prog(u, .1, .5);
+  tf(root.querySelector(".eyebrow"), { o: e * (1 - out), x: lerp(-40, 0, e), y: -40 * out });
+  $$(root, ".h .w").forEach((w, j) => {
+    const q = prog(u, .2 + j * .07, .6, E.back(1.2));
+    tf(w, { o: q * 1.5 * (1 - out), y: lerp(70, 0, q) - 50 * out, r: lerp(7, 0, q) });
+  });
+  const s = prog(u, .7, .6);
+  tf(root.querySelector(".sub"), { o: s * (1 - out), y: lerp(24, 0, s) - 40 * out });
+  $$(root, ".light-pill").forEach((pl, j) => {
+    const q = prog(u, .95 + j * .12, .45, E.back(2));
+    tf(pl, { o: q * 2 * (1 - out), s: lerp(.5, 1, q), y: -30 * out });
+    pl.querySelector(".strike").style.width = `calc(${prog(u, 1.45 + j * .15, .3)} * (100% - 82px))`;
+  });
+  // phone: rises with a 3D tilt, settles, floats, then swings away
+  const p = prog(u, .25, 1.0, E.back(.9)), life = u / D_SCENE;
+  tf(root.querySelector(".shot"), {
+    o: prog(u, .25, .25),
+    x: -dir * 1350 * out,
+    y: lerp(1250, 0, p) - 36 * life,
+    s: lerp(.84, 1, p) + .035 * life,
+    rx: lerp(22, 0, p),
+    ry: lerp(dir * 30, 0, p) + dir * 2.5 * Math.sin(Math.max(0, u - 1.2) * 1.5) - dir * 28 * out,
+    r: lerp(dir * 5, 0, p),
+  });
+}
+
+function renderOutro(u) {
+  const p = prog(u, .15, .8, E.back(2.4));
+  tf(outro.querySelector(".icon"), { o: p * 3, s: lerp(.2, 1, p), y: lerp(-220, 0, p), r: lerp(25, 0, p) });
+  $$(outro, ".ring").forEach((r, j) => {
+    const c = ((u - .9 - j * .7) % 1.4) / 1.4;   // repeating pulse
+    tf(r, u < .9 + j * .7 ? { o: 0 } : { o: .55 * (1 - c), s: 1 + .75 * E.out(c) });
+  });
+  $$(outro, ".big .w").forEach((w, j) => {
+    const q = prog(u, .55 + j * .07, .6, E.back(2));
+    tf(w, { o: q * 2, y: lerp(90, 0, q), r: lerp(10, 0, q) });
+  });
+  const s = prog(u, 1.0, .6);
+  tf(outro.querySelector(".sub"), { o: s, y: lerp(30, 0, s) });
+  $$(outro, ".btn").forEach((btn, j) => {
+    const b = prog(u, 1.3 + j * .16, .6, E.back(2.4));
+    tf(btn, { o: b * 2, s: lerp(.5, 1, b), y: lerp(60, 0, b) });
+  });
+}
+
+function render(t) {
+  const show = (root, u, d) => { const on = u >= 0 && u < d; root.style.display = on ? "" : "none"; return on; };
+  if (show(intro, t, D_INTRO)) renderIntro(t);
+  sceneEls.forEach((root, i) => { const u = t - starts[i + 1]; if (show(root, u, D_SCENE)) renderScene(root, i, u); });
+  const uo = t - starts.at(-1);
+  if (show(outro, uo, D_OUTRO + 1)) renderOutro(uo);
+  // circle wipes between primary and light
+  if (lightBg) lightBg.style.clipPath = `circle(${prog(t, starts[FIRST_LIGHT + 1] - .05, .75, E.io) * 2300}px at 50% 100%)`;
+  primaryBg2.style.clipPath = `circle(${prog(uo, -.05, .75, E.io) * 2300}px at 50% 100%)`;
+}
+
+window.TOTAL = TOTAL;
+window.render = render;
+const FONTS = { display: ["Display"], accent: ["Accent"], body: ["Body", { weight: "500" }], bodyBold: ["Body", { weight: "700" }] };
+Promise.all([
+  ...Object.entries(C.fonts ?? {}).map(([k, url]) =>          // a missing key falls back to a system font
+    new FontFace(FONTS[k][0], `url("${url}")`, FONTS[k][1]).load().then(f => document.fonts.add(f))),
+  ...$$(document, "img").map(i => i.decode()),
+]).then(() => {
+  sceneEls.forEach((root, i) => {              // place each shot below its measured text block
+    const sc = SCENES[i], text = root.querySelector(".text"), shot = root.querySelector(".shot"), img = shot.firstChild;
+    const imgH = img.naturalHeight * shot.clientWidth / img.naturalWidth;
+    const top = text.offsetTop + text.offsetHeight + 44;
+    img.style.marginTop = -(sc.crop ?? 0) * imgH + "px";
+    shot.style.top = top + "px";
+    shot.style.height = (sc.cut ? (sc.cut - (sc.crop ?? 0)) * imgH : 2000 - top) + "px";
+  });
+  const t = new URLSearchParams(location.search).get("t");
+  render(t ? +t : 0);
+  window.READY = true;
+  if (t === null) {                            // opened in a browser = looping live preview
+    const t0 = performance.now();
+    (function loop() { render(((performance.now() - t0) / 1000) % TOTAL); requestAnimationFrame(loop); })();
+  }
+}, e => { document.title = "ERROR " + e; window.ERROR = String(e); });
+</script>

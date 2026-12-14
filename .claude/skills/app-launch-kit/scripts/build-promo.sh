@@ -4,8 +4,8 @@
 # screen capture) and ffmpeg encodes the sequence. Keep the cut under 30s.
 #
 # Usage: build-promo.sh <promo.html> <out.mp4> [bgm]
-#   bgm: defaults to bgm.m4a next to promo.html (source:
-#        https://www.youtube.com/watch?v=N_8kU6UoDMs). "none" = silent.
+#   bgm: defaults to bgm.m4a next to promo.html if you put one there (none is
+#        bundled; use a licensed track). No file or "none" = silent.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PAGE="${1:?promo.html}"; OUT="${2:?out mp4}"; SRC="$(cd "$(dirname "$PAGE")" && pwd)"

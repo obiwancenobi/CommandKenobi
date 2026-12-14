@@ -45,7 +45,7 @@ Read `references/pipeline.md` before step 3. Paths below are relative to the rep
 
 ```bash
 mkdir -p store/copy store/raw/en store/en store/promo
-cp -R $SKILL/assets/store-src/ store/src/     # templates + bgm
+cp -R $SKILL/assets/store-src/ store/src/     # templates
 cp <icon.png> store/src/icon.png
 ```
 
@@ -90,6 +90,9 @@ Edit the `CONTENT` block at the bottom of `store/src/promo.html`: `BRAND` string
 $SKILL/scripts/build-promo.sh store/src/promo.html store/promo/promo-portrait-1080x1920.mp4
 ```
 
+The video is silent by default. For music, put a track that the user has a licence for at
+`store/src/bgm.m4a`, or pass its path as the third argument.
+
 Extract 7-9 frames with ffmpeg and inspect them. Staggered elements must appear late, not at
 frame zero. Under 30 seconds, or WhatsApp splits it.
 
@@ -121,5 +124,5 @@ what was skipped and why. Do not commit unless asked.
 - `scripts/record.mjs` headless-Chrome frame recorder (CDP, deterministic seek)
 - `scripts/build-promo.sh <promo.html> <out.mp4> [bgm|none]`
 - `assets/store-src/` shared.css · frame.html · card.html · feature.html · endcard.html ·
-  promo.html · render.sh · capture.sh · crop.py · bgm.m4a
+  promo.html · render.sh · capture.sh · crop.py
 - `references/` pipeline.md · listing-template.md · release-checklist-template.md · social-brief.md
